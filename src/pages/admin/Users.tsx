@@ -44,6 +44,16 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
+
+// Maps UI canonical role names → compact DB values expected by the backend
+const toDbRole = (role: string): string => {
+  const map: Record<string, string> = {
+    LAB_IN_CHARGE: 'IN',
+    LAB_TO: 'TO',
+  };
+  return map[role] ?? role;
+};
+
 const AdminUsers: React.FC = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -367,6 +377,7 @@ const AdminUsers: React.FC = () => {
                 onClick={() => {
                   const payload = {
                     ...newUser,
+                    role: toDbRole(newUser.role),
                     departmentId: newUser.role === 'ADMIN' ? null : (newUser.departmentId ? parseInt(newUser.departmentId) : null)
                   };
                   addUserMutation.mutate(payload);
@@ -547,7 +558,7 @@ const AdminUsers: React.FC = () => {
                       data: {
                         f_Name: selectedUser.f_Name,
                         l_Name: selectedUser.l_Name,
-                        role: selectedUser.role,
+                        role: toDbRole(selectedUser.role),
                         departmentId: selectedUser.role === 'ADMIN' ? undefined : selectedUser.departmentId
                       }
                     });
