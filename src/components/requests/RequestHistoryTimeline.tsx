@@ -1,6 +1,8 @@
 import React from 'react';
-import { RequestHistory, RequestStatus } from '@/lib/types';
+import { RequestHistory, RequestStatus, UserRole } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { ROLE_LABELS } from '@/lib/constants';
+import { normalizeRole } from '@/lib/roleUtils';
 import { format } from 'date-fns';
 import { 
   CheckCircle2, XCircle, Clock, PackageCheck, 
@@ -72,8 +74,8 @@ const RequestHistoryTimeline: React.FC<RequestHistoryTimelineProps> = ({ history
             {/* Content Card */}
             <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4 rounded-xl border bg-white shadow-sm transition-all hover:shadow-md">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
-                <span className="font-semibold text-slate-900 capitalize">
-                  {item.action.toLowerCase()} by {item.role.replace(/_/g, ' ')}
+                <span className="font-semibold text-slate-900">
+                  {item.action.toLowerCase().split('_').join(' ')} by {ROLE_LABELS[normalizeRole(item.role)] || item.role.replace(/_/g, ' ')}
                 </span>
                 <span className="text-xs text-slate-500 flex items-center gap-1">
                   <Clock className="w-3 h-3" />

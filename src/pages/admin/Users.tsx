@@ -4,7 +4,8 @@ import {
   Users as UsersIcon, Plus, Edit, Trash2, Shield, Mail, Phone,
   MoreVertical, UserCheck, UserX, Search, Filter, Loader2
 } from 'lucide-react';
-import { DEPARTMENTS, ROLE_LABELS } from '@/lib/constants';
+import { ROLE_LABELS } from '@/lib/constants';
+import { departmentApi } from '@/lib/services/department.service';
 import { User, UserRole } from '@/lib/types';
 import { userApi } from '@/lib/services/user.service';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -43,6 +44,16 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
+
+// Maps UI canonical role names → compact DB values expected by the backend
+const toDbRole = (role: string): string => {
+  const map: Record<string, string> = {
+    LAB_IN_CHARGE: 'IN',
+    LAB_TO: 'TO',
+  };
+  return map[role] ?? role;
+};
+
 const AdminUsers: React.FC = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -67,6 +78,11 @@ const AdminUsers: React.FC = () => {
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['users'],
     queryFn: userApi.getAll
+  });
+
+  const { data: departments = [], isLoading: isDeptLoading } = useQuery({
+    queryKey: ['departments'],
+    queryFn: departmentApi.getAll
   });
 
   const addUserMutation = useMutation({
@@ -117,7 +133,7 @@ const AdminUsers: React.FC = () => {
   const filteredUsers = users.filter(user => {
     const matchesRole = selectedRole === 'all' || user.role === selectedRole;
     const userDeptId = user.departmentId ? user.departmentId.toString() : '';
-    const matchesDepartment = selectedDepartment === 'all' || userDeptId === selectedDepartment;
+    const matchesDepartment = selectedDepartment === 'all' || userDeptId === selectedDepartment.toString();
     const matchesSearch =
       user.f_Name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       user.l_Name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -171,9 +187,10 @@ const AdminUsers: React.FC = () => {
       header: 'Department',
       sortable: true,
       cell: (user: User) => {
-        const deptName = user.departmentId 
-          ? DEPARTMENTS.find(d => d.id === String(user.departmentId))?.name || `Dept ${user.departmentId}`
-          : 'N/A';
+        const deptName = user.departmentName
+          || (user.departmentId
+            ? departments.find(d => d.id === user.departmentId)?.name || `Dept ${user.departmentId}`
+            : 'N/A');
         return <Badge variant="outline">{deptName}</Badge>;
       },
     },
@@ -340,9 +357,9 @@ const AdminUsers: React.FC = () => {
                       <SelectValue placeholder="Select department" />
                     </SelectTrigger>
                     <SelectContent>
-                      {DEPARTMENTS.map(dept => (
+                      {departments.map(dept => (
                         <SelectItem key={dept.id} value={dept.id.toString()}>
-                          {dept.fullName}
+                          {dept.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -360,6 +377,7 @@ const AdminUsers: React.FC = () => {
                 onClick={() => {
                   const payload = {
                     ...newUser,
+                    role: toDbRole(newUser.role),
                     departmentId: newUser.role === 'ADMIN' ? null : (newUser.departmentId ? parseInt(newUser.departmentId) : null)
                   };
                   addUserMutation.mutate(payload);
@@ -424,12 +442,12 @@ const AdminUsers: React.FC = () => {
 
               <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
                 <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Filter by department" />
+                  <SelectValue placeholder={isDeptLoading ? 'Loading...' : 'Filter by department'} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Departments</SelectItem>
-                  {DEPARTMENTS.map(dept => (
-                    <SelectItem key={dept.code} value={dept.code}>
+                  {departments.map(dept => (
+                    <SelectItem key={dept.id} value={dept.id.toString()}>
                       {dept.name}
                     </SelectItem>
                   ))}
@@ -517,9 +535,9 @@ const AdminUsers: React.FC = () => {
                         <SelectValue placeholder="Select Department" />
                       </SelectTrigger>
                       <SelectContent>
-                        {DEPARTMENTS.map(dept => (
+                        {departments.map(dept => (
                           <SelectItem key={dept.id} value={dept.id.toString()}>
-                            {dept.fullName}
+                            {dept.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -540,7 +558,7 @@ const AdminUsers: React.FC = () => {
                       data: {
                         f_Name: selectedUser.f_Name,
                         l_Name: selectedUser.l_Name,
-                        role: selectedUser.role,
+                        role: toDbRole(selectedUser.role),
                         departmentId: selectedUser.role === 'ADMIN' ? undefined : selectedUser.departmentId
                       }
                     });
