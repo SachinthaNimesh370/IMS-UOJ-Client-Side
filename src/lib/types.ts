@@ -126,3 +126,20 @@ export interface AuditLog {
   description?: string;
   timestamp: string;
 }
+
+// Issue Equipment
+export type IssueStatus = 'ISSUED' | 'RETURNED';
+
+export interface IssueRecord {
+  id: number;
+  inventoryItemId: number;
+  itemName?: string;
+  quantity: number;
+  issuedToRegNo: string;
+  description?: string;
+  issueDate: string;
+  expectedReturnDate: string;
+  returnDate?: string;
+  status: IssueStatus;
+  issuedByNames?: string;
+}
