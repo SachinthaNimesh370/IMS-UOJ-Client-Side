@@ -20,6 +20,7 @@ export interface User {
   role: UserRole;
   state: boolean; // false = pending, true = approved
   departmentId?: number; // Maps to Department.id
+  departmentName?: string; // Resolved department name from the backend DTO
   department?: string;  // Department name (populated on login for non-admin roles)
 }
 
